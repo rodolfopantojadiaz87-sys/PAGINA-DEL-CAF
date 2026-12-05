@@ -57,6 +57,7 @@ type AttendanceRow = {
   person_id: string
   process: string
   attended_at: string
+  dependent_names: string[]
   created_by: string
   created_at: string
   updated_at: string
@@ -128,8 +129,8 @@ export type Database = {
       attendances: Table<
         AttendanceRow,
         Pick<AttendanceRow, 'workspace_id' | 'person_id' | 'process' | 'created_by'> &
-          Partial<Pick<AttendanceRow, 'id' | 'attended_at' | 'created_at' | 'updated_at'>>,
-        Partial<Pick<AttendanceRow, 'process' | 'attended_at' | 'updated_at'>>
+          Partial<Pick<AttendanceRow, 'id' | 'attended_at' | 'dependent_names' | 'created_at' | 'updated_at'>>,
+        Partial<Pick<AttendanceRow, 'process' | 'attended_at' | 'dependent_names' | 'updated_at'>>
       >
       nationality_colors: Table<
         NationalityColorRow,
@@ -181,6 +182,7 @@ export type Database = {
           person_email: string
           target_process: string
           target_attended_at: string
+          target_dependent_names: string[]
         }
         Returns: string
       }

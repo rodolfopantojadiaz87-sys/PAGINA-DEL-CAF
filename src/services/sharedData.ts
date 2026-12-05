@@ -6,6 +6,10 @@ import { sortHistory } from '../lib/dates'
 type PersonRow = Database['public']['Tables']['persons']['Row']
 type AttendanceRow = Database['public']['Tables']['attendances']['Row']
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
+type AttendanceSummary = Pick<
+  AttendanceRow,
+  'id' | 'workspace_id' | 'person_id' | 'process' | 'attended_at' | 'created_by' | 'created_at' | 'updated_at'
+>
 
 export interface SharedAttendanceData {
   people: PersonWithHistory[]
@@ -25,7 +29,7 @@ function mapPerson(row: PersonRow): Person {
 }
 
 function mapAttendance(
-  row: AttendanceRow,
+  row: Pick<AttendanceRow, 'id' | 'person_id' | 'attended_at' | 'process' | 'created_by'>,
   profileById: Map<string, ProfileRow>,
 ): Appointment {
   const profile = profileById.get(row.created_by)
@@ -150,10 +154,12 @@ async function fetchAllPersons(workspaceId: string) {
   }
 }
 
-async function fetchAllAttendances(workspaceId: string) {
+async function fetchAllAttendances(
+  workspaceId: string,
+): Promise<AttendanceSummary[]> {
   const client = requireSupabase()
   const pageSize = 500
-  const rows: AttendanceRow[] = []
+  const rows: AttendanceSummary[] = []
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client
       .from('attendances')

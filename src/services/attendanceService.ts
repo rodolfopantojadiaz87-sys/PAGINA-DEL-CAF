@@ -10,6 +10,7 @@ export interface RegisterSharedAttendanceInput {
   email: string
   process: ProcessType
   date: string
+  dependentNames: string[]
 }
 
 export async function registerSharedAttendance(
@@ -24,6 +25,7 @@ export async function registerSharedAttendance(
     person_email: input.email.trim(),
     target_process: input.process,
     target_attended_at: input.date,
+    target_dependent_names: input.dependentNames,
   })
   if (error) throw error
   return data

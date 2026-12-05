@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, Pencil, Plus, UserRound } from 'lucide-react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Check, Pencil, Plus, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -59,6 +59,8 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
   const [fields, setFields] = useState<PersonFields>(() =>
     selectedPerson ? fieldsOf(selectedPerson) : { ...EMPTY_PERSON, name: capitalizeWords(initialName ?? '') },
   )
+  const [dependents, setDependents] = useState<{ id: number; name: string }[]>([])
+  const nextDependentId = useRef(0)
   const [editingPerson, setEditingPerson] = useState(false)
   const [process, setProcess] = useState<ProcessType | ''>('')
   const [date, setDate] = useState(localDate())
@@ -103,6 +105,7 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
       email: details.email,
       process: process as ProcessType,
       date,
+      dependentNames: dependents.map(({ name }) => capitalizeWords(name.trim())).filter(Boolean),
       ...(personId ? { personId } : {}),
     })
     refresh()
@@ -236,6 +239,53 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
                 ), true)}
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-none">
+          <CardHeader>
+            <CardTitle>{t('Personas dependientes (opcional)')}</CardTitle>
+            <CardDescription>{t('Agrega el nombre completo de cada persona dependiente.')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {dependents.map((dependent, index) => (
+              <div className="flex items-end gap-2" key={dependent.id}>
+                <div className="grid flex-1 gap-2">
+                  <Label htmlFor={`dependent-${dependent.id}`}>
+                    {t('Nombre completo del dependiente {number}', { number: index + 1 })}
+                  </Label>
+                  <Input
+                    autoCapitalize="words"
+                    id={`dependent-${dependent.id}`}
+                    maxLength={120}
+                    onChange={(event) => {
+                      const name = capitalizeWords(event.target.value)
+                      setDependents((current) => current.map((item) =>
+                        item.id === dependent.id ? { ...item, name } : item,
+                      ))
+                    }}
+                    required
+                    value={dependent.name}
+                  />
+                </div>
+                <Button
+                  aria-label={t('Quitar dependiente {number}', { number: index + 1 })}
+                  onClick={() => setDependents((current) => current.filter((item) => item.id !== dependent.id))}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              onClick={() => setDependents((current) => [...current, { id: nextDependentId.current++, name: '' }])}
+              type="button"
+              variant="outline"
+            >
+              <Plus aria-hidden="true" />{t('Agregar dependiente')}
+            </Button>
           </CardContent>
         </Card>
 
