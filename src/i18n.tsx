@@ -76,6 +76,8 @@ const portuguese: Record<string, string> = {
   'Nombre completo del dependiente {number}': 'Nome completo da pessoa dependente {number}',
   'Quitar dependiente {number}': 'Remover pessoa dependente {number}',
   'Agregar dependiente': 'Adicionar pessoa dependente',
+  'Dependientes': 'Dependentes',
+  'Dependientes: {names}': 'Dependentes: {names}',
   'Guardar una nueva visita': 'Salvar um novo atendimento',
   'Buscar persona': 'Buscar pessoa',
   'Consultar datos e historial': 'Consultar dados e histórico',

@@ -51,7 +51,10 @@ export function AttendancesPage({ filters, onFiltersChange, onOpenPerson }: Atte
   const filtered = useMemo(() => {
     const term = fold(query)
     return filterAppointments(appointments, peopleById, filters)
-      .filter((appointment) => !term || fold(peopleById.get(String(appointment.personId))?.name ?? '').includes(term))
+      .filter((appointment) => !term || [
+        peopleById.get(String(appointment.personId))?.name ?? '',
+        ...(appointment.dependentNames ?? []),
+      ].some((name) => fold(name).includes(term)))
       .sort((a, b) => b.date.localeCompare(a.date))
   }, [appointments, filters, peopleById, query])
   const peopleCount = useMemo(() => new Set(filtered.map(({ personId }) => String(personId))).size, [filtered])
@@ -61,12 +64,13 @@ export function AttendancesPage({ filters, onFiltersChange, onOpenPerson }: Atte
   function exportCsv() {
     downloadCsv(
       `atenciones-${fileSuffix(filters)}.csv`,
-      [t('Fecha'), t('Persona'), t('Nacionalidad'), t('Teléfono'), t('Correo'), t('Proceso'), t('Atendió')],
+      [t('Fecha'), t('Persona'), t('Dependientes'), t('Nacionalidad'), t('Teléfono'), t('Correo'), t('Proceso'), t('Atendió')],
       filtered.map((appointment) => {
         const person = peopleById.get(String(appointment.personId))
         return [
           appointment.date,
           person?.name ?? '',
+          appointment.dependentNames?.join(', ') ?? '',
           person?.nationality ?? '',
           person?.phone ?? '',
           person?.email ?? '',
@@ -157,6 +161,11 @@ export function AttendancesPage({ filters, onFiltersChange, onOpenPerson }: Atte
                           <button className="text-left" onClick={() => onOpenPerson(String(appointment.personId))} type="button">
                             <span className="block font-medium hover:underline">{person?.name ?? t('Persona eliminada')}</span>
                             <span className="block text-xs text-muted-foreground">{person?.nationality}</span>
+                            {appointment.dependentNames?.length ? (
+                              <span className="block text-xs text-muted-foreground">
+                                {t('Dependientes: {names}', { names: appointment.dependentNames.join(', ') })}
+                              </span>
+                            ) : null}
                           </button>
                         </TableCell>
                         <TableCell><ProcessTag process={appointment.process} /></TableCell>

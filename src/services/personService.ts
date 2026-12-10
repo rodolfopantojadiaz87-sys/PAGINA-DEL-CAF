@@ -48,7 +48,7 @@ export async function findPotentialDuplicates(
   const { data: attendanceRows, error: attendanceError } = await requireSupabase()
     .from('attendances')
     .select(
-      'id, workspace_id, person_id, process, attended_at, created_by, created_at, updated_at',
+      'id, workspace_id, person_id, process, attended_at, dependent_names, created_by, created_at, updated_at',
     )
     .eq('workspace_id', workspaceId)
     .in('person_id', candidateIds)
@@ -75,6 +75,7 @@ export async function findPotentialDuplicates(
         personId: attendance.person_id,
         date: attendance.attended_at,
         process: normalizeProcess(attendance.process),
+        dependentNames: attendance.dependent_names ?? [],
         createdBy: attendance.created_by,
         creatorName:
           profileById.get(attendance.created_by)?.full_name ??

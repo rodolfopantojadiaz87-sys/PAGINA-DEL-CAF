@@ -8,7 +8,7 @@ type AttendanceRow = Database['public']['Tables']['attendances']['Row']
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
 type AttendanceSummary = Pick<
   AttendanceRow,
-  'id' | 'workspace_id' | 'person_id' | 'process' | 'attended_at' | 'created_by' | 'created_at' | 'updated_at'
+  'id' | 'workspace_id' | 'person_id' | 'process' | 'attended_at' | 'dependent_names' | 'created_by' | 'created_at' | 'updated_at'
 >
 
 export interface SharedAttendanceData {
@@ -29,7 +29,7 @@ function mapPerson(row: PersonRow): Person {
 }
 
 function mapAttendance(
-  row: Pick<AttendanceRow, 'id' | 'person_id' | 'attended_at' | 'process' | 'created_by'>,
+  row: Pick<AttendanceRow, 'id' | 'person_id' | 'attended_at' | 'process' | 'dependent_names' | 'created_by'>,
   profileById: Map<string, ProfileRow>,
 ): Appointment {
   const profile = profileById.get(row.created_by)
@@ -38,6 +38,7 @@ function mapAttendance(
     personId: row.person_id,
     date: row.attended_at,
     process: normalizeProcess(row.process),
+    dependentNames: row.dependent_names ?? [],
     createdBy: row.created_by,
     creatorName: profile?.full_name ?? profile?.email ?? 'Colaborador',
   }
@@ -98,7 +99,7 @@ export async function getSharedPersonHistory(
   const { data: attendanceRows, error: attendanceError } = await client
     .from('attendances')
     .select(
-      'id, workspace_id, person_id, process, attended_at, created_by, created_at, updated_at',
+      'id, workspace_id, person_id, process, attended_at, dependent_names, created_by, created_at, updated_at',
     )
     .eq('workspace_id', workspaceId)
     .eq('person_id', personId)
@@ -164,7 +165,7 @@ async function fetchAllAttendances(
     const { data, error } = await client
       .from('attendances')
       .select(
-        'id, workspace_id, person_id, process, attended_at, created_by, created_at, updated_at',
+        'id, workspace_id, person_id, process, attended_at, dependent_names, created_by, created_at, updated_at',
       )
       .eq('workspace_id', workspaceId)
       .order('attended_at', { ascending: false })

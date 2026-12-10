@@ -39,6 +39,7 @@ export interface Appointment {
   personId: number | string
   date: string
   process: ProcessType
+  dependentNames?: string[]
   createdBy?: string
   creatorName?: string
 }

@@ -16,7 +16,7 @@ import { getLocale, getProcessLabel, useI18n } from '../i18n'
 import { downloadCsv } from '../lib/csv'
 import { formatDate, localDate, relativeDay } from '../lib/dates'
 import { nationalityOptions, normalizedKey } from '../lib/filters'
-import { searchPeople } from '../lib/search'
+import { fold, searchPeople } from '../lib/search'
 import { PROCESS_OPTIONS } from '../types/records'
 import type { RegistrationTarget } from '../App'
 
@@ -53,6 +53,20 @@ export function PeoplePage({ onOpenPerson, onRegister }: PeoplePageProps) {
           (!to || item.date <= to)))
       : byNationality
     const matched = searchPeople(byAttendance, query)
+    if (query.trim()) {
+      const matchedIds = new Set(matched.map((person) => String(person.id)))
+      const term = fold(query)
+      for (const person of byAttendance) {
+        if (
+          !matchedIds.has(String(person.id)) &&
+          person.appointments.some((appointment) =>
+            appointment.dependentNames?.some((name) => fold(name).includes(term)),
+          )
+        ) {
+          matched.push(person)
+        }
+      }
+    }
     // Con búsqueda, el orden lo da la relevancia; sin ella, el orden elegido.
     if (query.trim()) return matched
     return [...matched].sort((a, b) => {
@@ -149,34 +163,44 @@ export function PeoplePage({ onOpenPerson, onRegister }: PeoplePageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.slice(0, visible).map((person) => (
-                  <TableRow key={person.id}>
-                    <TableCell className="pl-4">
-                      <button className="flex items-center gap-3 text-left" onClick={() => onOpenPerson(String(person.id))} type="button">
-                        <PersonAvatar name={person.name} />
-                        <span className="min-w-0">
-                          <span className="block font-medium hover:underline">{person.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {person.nationality}
-                            <span className="sm:hidden">{person.lastAppointment ? ` · ${relativeDay(person.lastAppointment.date, locale, t)}` : ''}</span>
+                {filtered.slice(0, visible).map((person) => {
+                  const dependentNames = [...new Set(
+                    person.appointments.flatMap((appointment) => appointment.dependentNames ?? []),
+                  )]
+                  return (
+                    <TableRow key={person.id}>
+                      <TableCell className="pl-4">
+                        <button className="flex items-center gap-3 text-left" onClick={() => onOpenPerson(String(person.id))} type="button">
+                          <PersonAvatar name={person.name} />
+                          <span className="min-w-0">
+                            <span className="block font-medium hover:underline">{person.name}</span>
+                            <span className="block text-xs text-muted-foreground">
+                              {person.nationality}
+                              <span className="sm:hidden">{person.lastAppointment ? ` · ${relativeDay(person.lastAppointment.date, locale, t)}` : ''}</span>
+                            </span>
+                            {dependentNames.length > 0 && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t('Dependientes: {names}', { names: dependentNames.join(', ') })}
+                              </span>
+                            )}
                           </span>
-                        </span>
-                      </button>
-                    </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                      {person.phone && <span className="block">{person.phone}</span>}
-                      {person.email && <span className="block">{person.email}</span>}
-                      {!person.phone && !person.email && '—'}
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">{person.lastAppointment ? relativeDay(person.lastAppointment.date, locale, t) : '—'}</TableCell>
-                    <TableCell className="hidden text-right tabular-nums sm:table-cell">{person.appointments.length}</TableCell>
-                    <TableCell className="pr-4 text-right">
-                      <Button aria-label={t('Registrar atención')} onClick={() => onRegister({ person })} size="sm" variant="outline">
-                        <Plus aria-hidden="true" /><span className="hidden sm:inline">{t('Atención')}</span>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                        </button>
+                      </TableCell>
+                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
+                        {person.phone && <span className="block">{person.phone}</span>}
+                        {person.email && <span className="block">{person.email}</span>}
+                        {!person.phone && !person.email && '—'}
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">{person.lastAppointment ? relativeDay(person.lastAppointment.date, locale, t) : '—'}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums sm:table-cell">{person.appointments.length}</TableCell>
+                      <TableCell className="pr-4 text-right">
+                        <Button aria-label={t('Registrar atención')} onClick={() => onRegister({ person })} size="sm" variant="outline">
+                          <Plus aria-hidden="true" /><span className="hidden sm:inline">{t('Atención')}</span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           </Card>

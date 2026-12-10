@@ -20,6 +20,11 @@ export function HistoryList({ appointments }: { appointments: Appointment[] }) {
             <time className="text-sm font-medium" dateTime={appointment.date}>{formatDate(appointment.date, getLocale(language))}</time>
             <ProcessTag process={appointment.process} />
           </div>
+          {appointment.dependentNames?.length ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t('Dependientes: {names}', { names: appointment.dependentNames.join(', ') })}
+            </p>
+          ) : null}
           {appointment.creatorName && (
             <p className="mt-0.5 text-xs text-muted-foreground">{t('Atendió: {name}', { name: appointment.creatorName })}</p>
           )}

@@ -181,7 +181,7 @@ export function buildReport(input: ReportInput): Blob {
     autoTable(doc, {
       ...tableStyles,
       startY: y,
-      head: [[tr('Fecha'), tr('Persona'), tr('Nacionalidad'), tr('Proceso'), tr('Atendió')]],
+      head: [[tr('Fecha'), tr('Persona'), tr('Dependientes'), tr('Nacionalidad'), tr('Proceso'), tr('Atendió')]],
       body: [...appointments]
         .sort((a, b) => b.date.localeCompare(a.date))
         .map((appointment) => {
@@ -189,6 +189,7 @@ export function buildReport(input: ReportInput): Blob {
           return [
             formatDate(appointment.date, locale),
             person?.name ?? tr('Persona eliminada'),
+            appointment.dependentNames?.join(', ') ?? '',
             person?.nationality ?? '',
             getProcessLabel(appointment.process, language),
             appointment.creatorName ?? '',
