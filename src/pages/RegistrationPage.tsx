@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Check, Pencil, Plus, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,7 +17,7 @@ import { getLocale, getProcessLabel, useI18n } from '../i18n'
 import { addDays, formatDate, localDate, relativeDay } from '../lib/dates'
 import { nationalityOptions } from '../lib/filters'
 import { processColor } from '../lib/processes'
-import { searchPeople } from '../lib/search'
+import { fold, searchPeople } from '../lib/search'
 import { registerSharedAttendance } from '../services/attendanceService'
 import { findPotentialDuplicates } from '../services/personService'
 import { PROCESS_OPTIONS, type PersonWithHistory, type ProcessType } from '../types/records'
@@ -61,6 +61,7 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
   )
   const [dependents, setDependents] = useState<{ id: number; name: string }[]>([])
   const nextDependentId = useRef(0)
+  const nationalityInputRef = useRef<HTMLInputElement>(null)
   const [editingPerson, setEditingPerson] = useState(false)
   const [process, setProcess] = useState<ProcessType | ''>('')
   const [date, setDate] = useState(localDate())
@@ -85,6 +86,30 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
     setFields((current) => ({ ...current, [field]: value }))
     setError('')
     setDuplicate(undefined)
+  }
+
+  function updateNationality(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const { value, selectionStart, selectionEnd } = input
+    const prefix = value.trim()
+    const matches = prefix.length >= 2 && prefix === value && selectionStart === value.length && selectionEnd === value.length
+      ? nationalities.filter((nationality) => fold(nationality).startsWith(fold(prefix)))
+      : []
+    const suggestion = matches.length === 1 ? matches[0] : undefined
+
+    if (suggestion && fold(suggestion) !== fold(prefix)) {
+      setFields((current) => ({ ...current, nationality: suggestion }))
+      setError('')
+      setDuplicate(undefined)
+      requestAnimationFrame(() => {
+        if (nationalityInputRef.current === input) {
+          input.setSelectionRange(value.length, suggestion.length)
+        }
+      })
+      return
+    }
+
+    updateField('nationality', capitalizeWords(value))
   }
 
   function choosePerson(next: PersonWithHistory | undefined) {
@@ -227,7 +252,17 @@ export function RegistrationPage({ selectedPerson, initialName, onOpenPerson, on
                 )}
                 {field('reg-nationality', <>{t('Nacionalidad')} {required}</>, (
                   <>
-                    <Input autoCapitalize="words" id="reg-nationality" list="nationality-options" maxLength={80} onChange={(event) => updateField('nationality', capitalizeWords(event.target.value))} placeholder={t('Ej. Venezuela')} required value={fields.nationality} />
+                    <Input
+                      autoCapitalize="words"
+                      id="reg-nationality"
+                      list="nationality-options"
+                      maxLength={80}
+                      onChange={updateNationality}
+                      placeholder={t('Ej. Venezuela')}
+                      ref={nationalityInputRef}
+                      required
+                      value={fields.nationality}
+                    />
                     <datalist id="nationality-options">{nationalities.map((value) => <option key={value} value={value} />)}</datalist>
                   </>
                 ))}
